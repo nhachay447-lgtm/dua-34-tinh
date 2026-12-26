@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Đua 34 Tỉnh - Live Room</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0d1017; color: #f5f7fb; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+
+    .topbar {
+      width: 100%; max-width: 980px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;
+      background: #161b26; border-bottom: 1px solid #2a3347; position: sticky; top: 0; z-index: 30;
+    }
+    .topbar input, .topbar select, .topbar button {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid #33405a;
+      background: #0f131c; color: #fff; font-size: 13px;
+    }
+    .topbar input { min-width: 170px; flex: 1; }
+    .topbar button { cursor: pointer; font-weight: 700; background: #2563eb; border-color: #3b82f6; }
+    .topbar button.secondary { background: #262f40; border-color: #3e4c66; }
+    .status { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 0 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; }
+    .dot.on { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+
+    .wrap { width: 100%; max-width: 980px; display: grid; grid-template-columns: 420px 1fr; gap: 14px; padding: 14px; align-items: start; }
+    @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } }
+
+    .stage {
+      width: 100%; aspect-ratio: 9 / 16; position: relative; overflow: hidden; border-radius: 16px;
+      border: 2px solid #eab308;
+      background:
+        radial-gradient(circle at 50% 19%, rgba(254,249,195,.95) 0 42px, rgba(253,224,71,.35) 95px, transparent 170px),
+        linear-gradient(to bottom, #7dd3fc 0%, #bae6fd 29%, #86efac 29%, #84cc16 52%, #4d7c0f 100%);
+    }
+    .scenery { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    .hill {
+      position: absolute; left: -10%; right: -10%; top: 23%; height: 15%;
+      background: repeating-linear-gradient(90deg, #16a34a 0 90px, #15803d 90px 180px);
+      border-radius: 50% 50% 0 0; opacity: .75;
+    }
+    .palm { position: absolute; right: 6px; top: 39%; width: 76px; height: 140px; opacity: .95; }
+    .lantern-post { position: absolute; left: 8px; top: 43%; width: 58px; height: 120px; opacity: .95; }
+
+    .hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; z-index: 25; }
+    .pill { background: rgba(15,23,42,.82); color: #fff; padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .room-badge { position: absolute; top: 48px; left: 10px; z-index: 25; background: rgba(0,0,0,.65); padding: 4px 9px; border-radius: 999px; font-size: 11px; }
+
+    .banner-donor {
+      position: absolute; top: 82px; left: 50%; transform: translateX(-50%) translateY(-8px);
+      z-index: 30; background: rgba(15,23,42,.94); border: 1.5px solid #facc15; color: #fef08a;
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
+      opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease;
+      box-shadow: 0 6px 20px rgba(0,0,0,.45);
+    }
+    .banner-donor.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .road-wrap {
+      position: absolute; inset: 120px 16px 222px; overflow: hidden; z-index: 6;
+      clip-path: polygon(43% 0, 57% 0, 99% 100%, 1% 100%);
+      background: linear-gradient(to bottom, #c2823d, #e5a95c 55%, #f0be75);
+      border-top: 3px solid rgba(255,255,255,.55);
+    }
+    .lane-lines {
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,.92) 0 22px,
+        transparent 22px 52px
+      );
+      width: 6px; left: 50%; transform: translateX(-50%);
+      animation: roadScroll .45s linear infinite;
+    }
+    @keyframes roadScroll {
+      from { background-position-y: 0; }
+      to { background-position-y: 52px; }
+    }
+
+    .runner {
+      position: absolute; transform: translate(-50%, 50%);
+      display: flex; flex-direction: column; align-items: center; gap: 1px;
+      transition: bottom .32s ease-out, left .32s ease-out;
+      pointer-events: none;
+    }
+    .runner-tag {
+      background: #1f2937; color: #fef08a; border: 1.5px solid #fde047;
+      padding: 2px 7px; border-radius: 999px; font-weight: 800; font-size: 10px;
+      white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+    }
+    .runner.rank-1 .runner-tag { background: #dc2626; color: #fff; border-color: #fef08a; }
+
+    .char-box { position: relative; width: 62px; height: 70px; display: flex; align-items: center; justify-content: center; transform-origin: bottom center; }
+    .shadow { position: absolute; bottom: 2px; width: 36px; height: 9px; border-radius: 999px; background: rgba(0,0,0,.28); }
+    .chibi-svg {
+      width: 62px; height: 68px; overflow: visible;
+      filter: drop-shadow(0 3px 3px rgba(0,0,0,.35));
+      animation: chibiHop .32s ease-in-out infinite alternate;
+    }
+    @keyframes chibiHop {
+      from { transform: translateY(0px) rotate(-2.5deg); }
+      to   { transform: translateY(-6px) rotate(2.5deg); }
+    }
+    .leg-l { transform-origin: 28px 43px; animation: legL .32s ease-in-out infinite alternate; }
+    .leg-r { transform-origin: 34px 43px; animation: legR .32s ease-in-out infinite alternate; }
+    .flame { transform-origin: 53px 15px; animation: flame .18s ease-in-out infinite alternate; }
+    @keyframes legL { from { transform: rotate(-28deg); } to { transform: rotate(30deg); } }
+    @keyframes legR { from { transform: rotate(30deg); } to { transform: rotate(-28deg); } }
+    @keyframes flame { from { transform: scale(.9) rotate(-6deg); } to { transform: scale(1.18) rotate(8deg); } }
+
+    .board {
+      position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 25;
+      background: rgba(255,248,231,.97); color: #1e293b; border-radius: 12px; padding: 8px; border: 2px solid #d97706;
+    }
+    .top5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 6px; text-align: center; font-size: 10px; }
+    .top5 div { background: #fde68a; padding: 5px 3px; border-radius: 7px; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px 8px; font-size: 10px; max-height: 112px; overflow: hidden; }
+
+    .panel { background: #161b26; border: 1px solid #2a3347; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .panel h3 { margin: 0; font-size: 14px; }
+    .gifts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .gifts button { padding: 9px; border-radius: 10px; border: 1px solid #33405a; background: #1f293d; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .gifts button.active { background: #15803d; border-color: #22c55e; }
+    .donor-card { background: #101520; border: 1px solid #2a354d; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .donor-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; border-radius: 8px; background: #171f30; font-size: 12px; }
+    .donor-row.rank-1 { border: 1px solid #facc15; background: #29220e; }
+    .donor-row.rank-2 { border: 1px solid #cbd5e1; }
+    .donor-row.rank-3 { border: 1px solid #d97706; }
+    .log { background: #0d1017; border: 1px solid #263044; border-radius: 10px; padding: 8px; height: 190px; overflow: auto; font-size: 12px; line-height: 1.45; }
+    .muted { color: #94a3b8; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <input id="liveId" placeholder="Nhập ID Live TikTok (vd: kim.viet.media)" />
+    <input id="bridgeUrl" placeholder="Bridge WS (tuỳ chọn, vd: wss://...)" />
+    <select id="defaultProvince"></select>
+    <button id="btnConnect" onclick="toggleConnect()">Vào phòng Live</button>
+    <button class="secondary" onclick="resetRace()">Reset</button>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Chưa kết nối</span></div>
+  </div>
+
+  <div class="wrap">
+    <div class="stage">
+      <div class="hud">
+        <div class="pill" id="timer">08:48</div>
+        <div class="pill" id="multPill">x1 KM</div>
+      </div>
+      <div class="room-badge" id="roomBadge">Phòng: chưa vào</div>
+      <div class="banner-donor" id="donorBanner"></div>
+
+      <div class="scenery">
+        <div class="hill"></div>
+        <svg class="lantern-post" viewBox="0 0 60 120">
+          <rect x="8" y="8" width="6" height="108" fill="#78350f"/>
+          <rect x="8" y="20" width="34" height="5" fill="#78350f"/>
+          <ellipse cx="36" cy="36" rx="9" ry="12" fill="#dc2626" stroke="#facc15" stroke-width="1.5"/>
+          <ellipse cx="36" cy="64" rx="8" ry="10" fill="#ef4444" stroke="#facc15" stroke-width="1.5"/>
+        </svg>
+        <svg class="palm" viewBox="0 0 80 140">
+          <path d="M44 136 Q34 86 50 42" fill="none" stroke="#854d0e" stroke-width="9" stroke-linecap="round"/>
+          <path d="M50 42 Q18 28 6 52 M50 42 Q26 12 16 14 M50 42 Q74 14 78 38 M50 42 Q76 44 74 72" fill="none" stroke="#15803d" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="road-wrap">
+        <div class="lane-lines"></div>
+        <div id="road"></div>
+      </div>
+
+      <div class="board">
+        <div class="top5" id="top5"></div>
+        <div class="grid" id="rest"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Điều khiển & Auto bấm</h3>
+      <div class="muted">Nhân vật chibi nón lá / khăn rằn rước đuốc chạy theo thứ hạng Top 5.</div>
+      <div class="gifts">
+        <button onclick="sendGift('Hoa hồng', 20)">Hoa hồng (+20 km)</button>
+        <button onclick="sendGift('Cỏ 4 lá', 111)">Cỏ 4 lá (+111 km)</button>
+        <button onclick="sendGift('Bánh vòng', 333)">Bánh vòng (+333 km)</button>
+        <button onclick="sendGift('Hạc giấy', 1111)">Hạc giấy (+1111 km)</button>
+        <button onclick="sendGift('Súng bắn tiền', 5000)">Súng tiền (+5000 km)</button>
+        <button onclick="toggleBoost()">Buff x2 / x1</button>
+        <button id="btnAuto" onclick="toggleAuto()" style="grid-column: span 2;">Auto bấm: TẮT</button>
+      </div>
+
+      <h3>🏆 BXH Người tặng quà (Top Donor)</h3>
+      <div class="donor-card" id="topDonors">
+        <div class="muted">Chưa có ai tặng quà...</div>
+      </div>
+
+      <h3>Nhật ký phòng</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <script>
+    const PROVINCES = [
+      "TP.HCM","Hà Nội","Đà Nẵng","Hải Phòng","Cần Thơ","An Giang","Bắc Ninh","Cà Mau",
+      "Cao Bằng","Đắk Lắk","Điện Biên","Đồng Nai","Đồng Tháp","Gia Lai","Hà Tĩnh","Hưng Yên",
+      "Khánh Hòa","Lai Châu","Lâm Đồng","Lạng Sơn","Lào Cai","Nghệ An","Ninh Bình","Phú Thọ",
+      "Quảng Ngãi","Quảng Ninh","Quảng Trị","Sơn La","Tây Ninh","Thái Nguyên","Thanh Hóa",
+      "TP. Huế","Tuyên Quang","Vĩnh Long"
+    ];
+
+    const CHAR_THEMES = [
+      { shirt: "#dc2626", pants: "#1e3a8a", hat: "non" },
+      { shirt: "#2563eb", pants: "#334155", hat: "khan" },
+      { shirt: "#f59e0b", pants: "#7c2d12", hat: "non" },
+      { shirt: "#059669", pants: "#1f2937", hat: "khan" },
+      { shirt: "#9333ea", pants: "#312e81", hat: "non" }
+    ];
+    const LANE_X = [50, 28, 72, 20, 80];
+    const DEMO_USERS = ["Tường Vy", "Minh Anh", "Phunie", "Hoàng Nam", "Khánh Linh", "Gia Huy", "Ngọc Hà", "Đức Trí"];
+    const DEMO_GIFTS = [
+      ["Hoa hồng", 20],
+      ["Cỏ 4 lá", 111],
+      ["Bánh vòng", 333],
+      ["Hạc giấy", 1111],
+      ["Súng bắn tiền", 5000]
+    ];
+
+    const state = {
+      liveId: "",
+      bridgeUrl: "",
+      km: Object.fromEntries(PROVINCES.map(p => [p, 0])),
+      donors: {},
+      seconds: 528,
+      multiplier: 1,
+      ws: null,
+      autoTimer: null,
+      bannerTimer: null
+    };
+
+    const sel = document.getElementById("defaultProvince");
+    sel.innerHTML = PROVINCES.map(p => `<option value="${p}">${p}</option>`).join("");
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("live")) document.getElementById("liveId").value = params.get("live");
+    if (params.get("ws")) document.getElementById("bridgeUrl").value = params.get("ws");
+
+    function chibiRunnerSvg(idx) {
+      const t = CHAR_THEMES[idx % CHAR_THEMES.length];
+      const hatSvg = t.hat === "non"
+        ? `<polygon points="10,20 31,5 52,20" fill="#eab308" stroke="#713f12" stroke-width="2"/>
+           <line x1="8" y1="20" x2="54" y2="20" stroke="#713f12" stroke-width="2.5"/>`
+        : `<path d="M16,18 Q31,10 46,18 L44,23 Q31,17 18,23 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.5"/>
+           <path d="M17,21 L10,26" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>`;
+
+      return `
+        <svg class="chibi-svg" viewBox="0 0 64 68">
+          <g class="leg-l">
+            <path d="M27 44 L19 56 L14 63" fill="none" stroke="${t.pants}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="13" cy="63" rx="5" ry="2.6" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          </g>
+          <g class="leg-r">
+            <path d="M35 44 L44 55 L49 62" fill="none" stroke="${t.pants}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="50" cy="62" rx="5" ry="2.6" fill="#fff" stroke="#111" stroke-width="1.5"/>
+          </g>
+
+          <rect x="20" y="30" width="22" height="16" rx="7" fill="${t.shirt}" stroke="#111827" stroke-width="2"/>
+          <text x="31" y="41" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fef08a">${idx + 1}</text>
+
+          <path d="M40 34 L52 26" fill="none" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+          <line x1="52" y1="26" x2="54" y2="14" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+          <g class="flame">
+            <path d="M54 15 C49 10, 52 3, 55 1 C59 5, 61 11, 56 15 Z" fill="#f97316"/>
+            <circle cx="54.8" cy="10" r="2.6" fill="#fef08a"/>
+          </g>
+
+          <circle cx="31" cy="22" r="11.5" fill="#fde68a" stroke="#111827" stroke-width="2"/>
+          <circle cx="27.5" cy="22" r="1.7" fill="#111827"/>
+          <circle cx="35.5" cy="22" r="1.7" fill="#111827"/>
+          <circle cx="25" cy="25" r="2.2" fill="#fb7185" opacity=".6"/>
+          <circle cx="38" cy="25" r="2.2" fill="#fb7185" opacity=".6"/>
+          ${hatSvg}
+        </svg>`;
+    }
+
+    function logMsg(text) {
+      const el = document.getElementById("log");
+      const time = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+      el.innerHTML = `<div>[${time}] ${text}</div>` + el.innerHTML;
+    }
+
+    function setStatus(on, text) {
+      document.getElementById("dot").className = "dot" + (on ? " on" : "");
+      document.getElementById("statusText").textContent = text;
+    }
+
+    function showDonorBanner(user, gift, province, gain) {
+      const el = document.getElementById("donorBanner");
+      el.textContent = `🎁 ${user} tặng ${gift} → ${province} (+${Math.round(gain)} km)`;
+      el.classList.add("show");
+      clearTimeout(state.bannerTimer);
+      state.bannerTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function toggleConnect() {
+      const id = document.getElementById("liveId").value.trim().replace(/^@/, "");
+      const wsUrl = document.getElementById("bridgeUrl").value.trim();
+      if (!id) return alert("Nhập ID Live trước đã.");
+
+      if (state.ws) {
+        state.ws.close();
+        state.ws = null;
+        document.getElementById("btnConnect").textContent = "Vào phòng Live";
+        setStatus(false, "Đã ngắt");
+        return;
+      }
+
+      state.liveId = id;
+      state.bridgeUrl = wsUrl;
+      const u = new URL(location.href);
+      u.searchParams.set("live", id);
+      if (wsUrl) u.searchParams.set("ws", wsUrl);
+      history.replaceState(null, "", u);
+
+      document.getElementById("roomBadge").textContent = `Phòng: @${id}`;
+      logMsg(`Đã vào giao diện phòng <b>@${id}</b>.`);
+
+      if (!wsUrl) {
+        setStatus(true, "Chế độ Local/Test");
+        logMsg("Chưa nhập Bridge WS: dùng Auto bấm, nút quà hoặc BroadcastChannel.");
+        return;
+      }
+
+      try {
+        const ws = new WebSocket(wsUrl);
+        state.ws = ws;
+        setStatus(false, "Đang nối...");
+        ws.onopen = () => {
+          setStatus(true, `Live @${id}`);
+          ws.send(JSON.stringify({ type: "JOIN_ROOM", liveId: id }));
+          logMsg(`Đã kết nối WS tới phòng <b>@${id}</b>.`);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            if (data.liveId && data.liveId !== state.liveId) return;
+            if (data.type === "GIFT") addKm(data.province || sel.value, Number(data.km || 10), data.user || "Viewer", data.gift || "Gift");
+            if (data.type === "BOOST") { state.multiplier = Number(data.multiplier || 1); updateMult(); }
+          } catch {}
+        };
+        ws.onclose = () => {
+          state.ws = null;
+          setStatus(false, "Mất kết nối");
+          document.getElementById("btnConnect").textContent = "Vào phòng Live";
+        };
+        document.getElementById("btnConnect").textContent = "Rời phòng";
+      } catch {
+        setStatus(false, "Lỗi WS");
+        logMsg("Không mở được WebSocket.");
+      }
+    }
+
+    function addKm(province, km, user = "Test", gift = "Quà") {
+      if (!(province in state.km)) province = sel.value;
+      const gain = km * state.multiplier;
+      state.km[province] += gain;
+      state.donors[user] = (state.donors[user] || 0) + gain;
+      showDonorBanner(user, gift, province, gain);
+      logMsg(`<b>${user}</b> tặng <i>${gift}</i> → <b>${province}</b> +${Math.round(gain)} km`);
+      render();
+    }
+
+    function sendGift(gift, km) {
+      const user = state.liveId ? `@${state.liveId}` : "Host";
+      addKm(sel.value, km, user, gift);
+    }
+
+    function toggleBoost() {
+      state.multiplier = state.multiplier === 1 ? 2 : 1;
+      updateMult();
+      logMsg(`Đổi hệ số: <b>x${state.multiplier} KM</b>`);
+    }
+
+    function updateMult() {
+      document.getElementById("multPill").textContent = `x${state.multiplier} KM`;
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById("btnAuto");
+      if (state.autoTimer) {
+        clearInterval(state.autoTimer);
+        state.autoTimer = null;
+        btn.textContent = "Auto bấm: TẮT";
+        btn.classList.remove("active");
+        logMsg("Đã tắt Auto bấm.");
+        return;
+      }
+
+      state.autoTimer = setInterval(() => {
+        const p = PROVINCES[Math.floor(Math.random() * PROVINCES.length)];
+        const [g, km] = DEMO_GIFTS[Math.floor(Math.random() * DEMO_GIFTS.length)];
+        const u = DEMO_USERS[Math.floor(Math.random() * DEMO_USERS.length)];
+        addKm(p, km, u, g);
+      }, 1500);
+
+      btn.textContent = "Auto bấm: BẬT";
+      btn.classList.add("active");
+      logMsg("Đã bật Auto bấm (mỗi 1.5s).");
+    }
+
+    function resetRace() {
+      for (const k of PROVINCES) state.km[k] = 0;
+      state.donors = {};
+      state.seconds = 528;
+      state.multiplier = 1;
+      if (state.autoTimer) {
+        clearInterval(state.autoTimer);
+        state.autoTimer = null;
+        const btn = document.getElementById("btnAuto");
+        btn.textContent = "Auto bấm: TẮT";
+        btn.classList.remove("active");
+      }
+      updateMult();
+      logMsg("Đã reset đường đua & BXH Top Donor.");
+      render();
+    }
+
+    function render() {
+      const ranked = Object.entries(state.km).sort((a, b) => b[1] - a[1]);
+      const maxKm = Math.max(100, ranked[0][1]);
+
+      const road = document.getElementById("road");
+      road.innerHTML = "";
+      ranked.slice(0, 5).forEach(([name, km], i) => {
+        const el = document.createElement("div");
+        el.className = `runner ${i === 0 ? "rank-1" : ""}`;
+        const pct = Math.min(82, Math.max(10, (km / maxKm) * 66 + (4 - i) * 3.5));
+        const scale = 0.72 + (pct / 100) * 0.45;
+        el.style.bottom = pct + "%";
+        el.style.left = LANE_X[i] + "%";
+        el.style.zIndex = 20 + i;
+        el.innerHTML = `
+          <div class="runner-tag">#${i + 1} ${name} (${Math.round(km)})</div>
+          <div class="char-box" style="transform:scale(${scale.toFixed(2)})">
+            <div class="shadow"></div>
+            ${chibiRunnerSvg(i)}
+          </div>`;
+        road.appendChild(el);
+      });
+
+      document.getElementById("top5").innerHTML = ranked.slice(0, 5)
+        .map(([name, km], i) => `<div>#${i + 1} ${name}<br>${Math.round(km)}</div>`).join("");
+
+      document.getElementById("rest").innerHTML = ranked.slice(5)
+        .map(([name, km], i) => `<div><b>${i + 6}</b> ${name}: ${Math.round(km)}</div>`).join("");
+
+      const donors = Object.entries(state.donors).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const topDonorsEl = document.getElementById("topDonors");
+      if (!donors.length) {
+        topDonorsEl.innerHTML = `<div class="muted">Chưa có ai tặng quà...</div>`;
+      } else {
+        topDonorsEl.innerHTML = donors.map(([name, total], i) => {
+          const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+          const cls = i === 0 ? "rank-1" : i === 1 ? "rank-2" : i === 2 ? "rank-3" : "";
+          return `<div class="donor-row ${cls}"><span><b>${medal}</b> ${name}</span><span style="color:#facc15;font-weight:700;">${Math.round(total)} km</span></div>`;
+        }).join("");
+      }
+    }
+
+    const ch = new BroadcastChannel("tiktok_race_bridge");
+    ch.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.liveId && state.liveId && d.liveId !== state.liveId) return;
+      if (d.type === "GIFT") addKm(d.province || sel.value, Number(d.km || 10), d.user || "Bridge", d.gift || "Gift");
+    };
+
+    setInterval(() => {
+      if (state.seconds <= 0) return;
+      state.seconds--;
+      const m = String(Math.floor(state.seconds / 60)).padStart(2, "0");
+      const s = String(state.seconds % 60).padStart(2, "0");
+      document.getElementById("timer").textContent = `${m}:${s}`;
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>
